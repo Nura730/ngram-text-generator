@@ -31,23 +31,44 @@ VESSEL_RE = re.compile(r"\bmv ([a-z]+)\b")
 
 
 def parse_announcement(text):
-    """Pull the claims out of one normalised announcement.
+    time = TIME_RE.search(text)
+    jetty = JETTY_RE.search(text)
+    vessel = VESSEL_RE.search(text)
 
-    Return a dict with keys "time", "to", "jetty", "vessel". Use the FIRST
-    match of TIME_RE, DEST_RES (try them in order), JETTY_RE and VESSEL_RE.
-    A missing value is None. Example:
-      "passengers for shimulbari ghat, please board mv doyel at jetty 1. departure at 06:45."
-      -> {"time": "06:45", "to": "shimulbari", "jetty": "1", "vessel": "doyel"}
-    """
-    raise NotImplementedError("TODO: parse_announcement")
+    destination = None
+
+    for pattern in DEST_RES:
+        destination = pattern.search(text)
+        if destination:
+            break
+
+    return {
+        "time": time.group(1) if time else None,
+        "to": destination.group(1) if destination else None,
+        "jetty": jetty.group(1) if jetty else None,
+        "vessel": vessel.group(1) if vessel else None
+    }
 
 
 def check_announcement(text, facts):
-    """Return "valid", "impossible" or "no_claim".
+    claim = parse_announcement(text)
 
-      * "no_claim"   - the line does not state BOTH a time and a destination
-      * "valid"      - some timetable row has the same time and destination, and
-                       also the same jetty and vessel when the line states them
-      * "impossible" - a time and destination are stated but no row matches
-    """
-    raise NotImplementedError("TODO: check_announcement")
+    if not claim["time"] or not claim["to"]:
+        return "no_claim"
+
+    for row in facts:
+        if row["depart"] != claim["time"]:
+            continue
+
+        if row["to"] != claim["to"]:
+            continue
+
+        if claim["jetty"] and row["jetty"] != claim["jetty"]:
+            continue
+
+        if claim["vessel"] and row["vessel"] != claim["vessel"]:
+            continue
+
+        return "valid"
+
+    return "impossible"

@@ -3,20 +3,31 @@ from .ngram import tokenize
 
 
 def distinct_n(lines, n=2):
-    """Share of n-grams that are unique, across all lines together.
+    grams = []
 
-    Tokenise each line with tokenize(). Count every n-gram of n consecutive
-    tokens inside a line (do not join lines). Return
-    (number of different n-grams) / (total number of n-grams), or 0.0 if
-    there are no n-grams at all.
-    Example: ["a b c .", "a b d ."] has 6 bigrams, 5 of them different -> 5/6.
-    """
-    raise NotImplementedError("TODO: distinct_n")
+    for line in lines:
+        tokens = tokenize(line)
+
+        for i in range(len(tokens) - n + 1):
+            gram = tuple(tokens[i:i+n])
+            grams.append(gram)
+
+    if not grams:
+        return 0.0
+
+    return len(set(grams)) / len(grams)
 
 
 def copy_rate(generated, training_lines):
-    """Share of generated lines that are exactly equal to a training line.
+    training_set = set(training_lines)
 
-    Return 0.0 for an empty list.
-    """
-    raise NotImplementedError("TODO: copy_rate")
+    if not generated:
+        return 0.0
+
+    copied = 0
+
+    for line in generated:
+        if line in training_set:
+            copied += 1
+
+    return copied / len(generated)
